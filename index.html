@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VyaparVaani | Voice-First AI Billing &amp; Udhaar Ledger</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @keyframes pulseRing {
+      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+      70% { transform: scale(1.03); box-shadow: 0 0 0 18px rgba(239, 68, 68, 0); }
+      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+    }
+    .mic-listening {
+      animation: pulseRing 1.4s infinite;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans antialiased">
+
+  <!-- Top Header -->
+  <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-20">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 to-cyan-500 flex items-center justify-center text-slate-950 font-black text-lg shadow-lg">
+          VV
+        </div>
+        <div>
+          <h1 class="text-lg font-bold tracking-tight text-white leading-tight">VyaparVaani AI</h1>
+          <p class="text-xs text-slate-400">Voice-First Billing, GST &amp; Udhaar Ledger</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <select id="langSelect" aria-label="Voice Language"
+          class="bg-slate-800 border border-slate-700 text-xs font-medium text-slate-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+          <option value="en-IN">English (India - en-IN)</option>
+          <option value="hi-IN">हिन्दी (India - hi-IN)</option>
+        </select>
+
+        <button id="muteBtn" type="button"
+          class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium px-3 py-2 rounded-lg transition">
+          🔊 Voice: ON
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 py-6 space-y-6">
+
+    <!-- Voice Command Console -->
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl">
+      <div class="flex flex-col md:flex-row items-center gap-5">
+        <button id="micBtn" type="button"
+          class="w-20 h-20 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 flex flex-col items-center justify-center font-bold shadow-lg transition shrink-0 focus:outline-none">
+          <span class="text-2xl">🎙️</span>
+          <span id="micLabel" class="text-[11px] mt-0.5 uppercase tracking-wide">Speak</span>
+        </button>
+
+        <div class="flex-1 w-full space-y-3">
+          <div class="flex items-center justify-between">
+            <span id="voiceStatus" class="text-xs font-semibold uppercase tracking-wider text-emerald-400">
+              Ready — Tap Mic or Try a Quick Command
+            </span>
+            <span id="browserSupportBadge" class="text-[11px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">
+              Web Speech API
+            </span>
+          </div>
+
+          <div class="flex gap-2">
+            <input id="manualCommand" type="text"
+              placeholder='Try: "2 kg Rice 120" or "Udhaar Ramesh 500"'
+              class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            <button id="runCommandBtn" type="button"
+              class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm px-4 py-2.5 rounded-xl transition">
+              Add
+            </button>
+          </div>
+
+          <!-- Quick Demo Pills for Recruiters & Testing -->
+          <div class="flex flex-wrap items-center gap-2 pt-1">
+            <span class="text-xs text-slate-400">Quick demo:</span>
+            <button type="button" data-cmd="2 Basmati Rice 160" class="demo-pill text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-1 rounded-full border border-slate-700 transition">+ "2 Basmati Rice 160"</button>
+            <button type="button" data-cmd="3 Milk Packet 90" class="demo-pill text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-1 rounded-full border border-slate-700 transition">+ "3 Milk Packet 90"</button>
+            <button type="button" data-cmd="1 Cooking Oil 145" class="demo-pill text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-1 rounded-full border border-slate-700 transition">+ "1 Cooking Oil 145"</button>
+            <button type="button" data-cmd="Udhaar Ramesh 500" class="demo-pill text-xs bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 px-3 py-1 rounded-full border border-amber-500/30 transition">+ "Udhaar Ramesh 500"</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Two-Column Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+      <!-- Left 2 Cols: Active GST Bill -->
+      <section class="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between">
+        <div>
+          <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-800">
+            <div>
+              <h2 class="text-base font-bold text-white">Current Customer Bill</h2>
+              <p class="text-xs text-slate-400">Real-time item parsing &amp; automated GST calculation</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <label for="gstSelect" class="text-xs text-slate-400">GST Rate:</label>
+              <select id="gstSelect"
+                class="bg-slate-800 border border-slate-700 text-xs text-white rounded-lg px-2.5 py-1.5">
+                <option value="0">0% (Exempt)</option>
+                <option value="5" selected>5% (Kirana Essentials)</option>
+                <option value="12">12% (Standard)</option>
+                <option value="18">18% (Packaged / Services)</option>
+              </select>
+              <button id="clearBillBtn" type="button"
+                class="text-xs text-rose-400 hover:text-rose-300 bg-rose-500/10 border border-rose-500/20 px-3 py-1.5 rounded-lg transition">
+                Clear
+              </button>
+            </div>
+          </div>
+
+          <!-- Items Table -->
+          <div class="overflow-x-auto mt-4">
+            <table class="w-full text-left text-sm">
+              <thead>
+                <tr class="text-xs uppercase text-slate-400 border-b border-slate-800">
+                  <th class="pb-2.5">Item</th>
+                  <th class="pb-2.5 text-center">Qty</th>
+                  <th class="pb-2.5 text-right">Amount (₹)</th>
+                  <th class="pb-2.5 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody id="billTableBody" class="divide-y divide-slate-800/70">
+                <!-- Populated by JS -->
+              </tbody>
+            </table>
+            <p id="emptyBillMsg" class="text-center text-sm text-slate-500 py-8">
+              No items yet. Tap the microphone and say <strong>"2 Sugar 90"</strong> or click a quick demo button above.
+            </p>
+          </div>
+        </div>
+
+        <!-- Totals & WhatsApp Export -->
+        <div class="mt-6 pt-4 border-t border-slate-800 space-y-4">
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
+            <div class="bg-slate-950 rounded-xl p-3 border border-slate-800">
+              <p class="text-[11px] text-slate-400">Subtotal</p>
+              <p id="subtotalVal" class="text-sm font-bold text-white mt-0.5">₹0.00</p>
+            </div>
+            <div class="bg-slate-950 rounded-xl p-3 border border-slate-800">
+              <p class="text-[11px] text-slate-400">CGST</p>
+              <p id="cgstVal" class="text-sm font-bold text-slate-200 mt-0.5">₹0.00</p>
+            </div>
+            <div class="bg-slate-950 rounded-xl p-3 border border-slate-800">
+              <p class="text-[11px] text-slate-400">SGST</p>
+              <p id="sgstVal" class="text-sm font-bold text-slate-200 mt-0.5">₹0.00</p>
+            </div>
+            <div class="bg-emerald-500/15 rounded-xl p-3 border border-emerald-500/40">
+              <p class="text-[11px] text-emerald-300 font-semibold">Grand Total</p>
+              <p id="grandTotalVal" class="text-base font-extrabold text-emerald-400 mt-0.5">₹0.00</p>
+            </div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="customerNameInput" type="text" placeholder="Customer Name (optional)"
+              class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white placeholder-slate-500" />
+            <input id="customerPhoneInput" type="tel" placeholder="WhatsApp No. (e.g. 919876543210)"
+              class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white placeholder-slate-500" />
+            <button id="whatsappBtn" type="button"
+              class="bg-green-500 hover:bg-green-400 text-slate-950 font-bold text-sm px-4 py-2.5 rounded-xl transition flex items-center justify-center gap-1.5 shrink-0">
+              📲 Share WhatsApp Receipt
+            </button>
+          </div>
+
+          <div class="flex justify-end">
+            <button id="moveToUdhaarBtn" type="button"
+              class="text-xs text-amber-300 hover:text-amber-200 underline underline-offset-4">
+              Save Current Bill as Customer Udhaar (Credit) →
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Col: Udhaar (Credit) Ledger -->
+      <section class="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col">
+        <div class="flex items-center justify-between pb-4 border-b border-slate-800">
+          <div>
+            <h2 class="text-base font-bold text-white">Udhaar (Credit) Ledger</h2>
+            <p class="text-xs text-slate-400">Saved locally in browser</p>
+          </div>
+          <div class="text-right">
+            <p class="text-[11px] text-slate-400">Pending Total</p>
+            <p id="totalUdhaarVal" class="text-sm font-extrabold text-amber-400">₹0.00</p>
+          </div>
+        </div>
+
+        <div id="udhaarList" class="mt-4 space-y-2.5 flex-1 max-h-96 overflow-y-auto pr-1">
+          <!-- Populated by JS -->
+        </div>
+
+        <p id="emptyUdhaarMsg" class="text-center text-xs text-slate-500 py-8">
+          No pending credits. Say <strong>"Udhaar Suresh 350"</strong> to add a credit entry.
+        </p>
+      </section>
+    </div>
+
+    <!-- Footer -->
+    <footer class="text-center text-xs text-slate-500 pt-2 pb-6">
+      Built by <a href="https://github.com/SuhilShaik" target="_blank" class="text-emerald-400 hover:underline">Suhil Shaik</a>
+      — AI &amp; ML Solutions Engineer | Web Speech API + SpeechSynthesis + Automated GST Engine
+    </footer>
+  </main>
+
+  <script>
+    // --- State Management (Persisted in localStorage) ---
+    let billItems = JSON.parse(localStorage.getItem("vv_bill_items") || "[]");
+    let udhaarEntries = JSON.parse(localStorage.getItem("vv_udhaar_entries") || "[]");
+    let voiceMuted = false;
+    let isListening = false;
+
+    const elements = {
+      micBtn: document.getElementById("micBtn"),
+      micLabel: document.getElementById("micLabel"),
+      voiceStatus: document.getElementById("voiceStatus"),
+      browserSupportBadge: document.getElementById("browserSupportBadge"),
+      langSelect: document.getElementById("langSelect"),
+      muteBtn: document.getElementById("muteBtn"),
+      manualCommand: document.getElementById("manualCommand"),
+      runCommandBtn: document.getElementById("runCommandBtn"),
+      gstSelect: document.getElementById("gstSelect"),
+      clearBillBtn: document.getElementById("clearBillBtn"),
+      billTableBody: document.getElementById("billTableBody"),
+      emptyBillMsg: document.getElementById("emptyBillMsg"),
+      subtotalVal: document.getElementById("subtotalVal"),
+      cgstVal: document.getElementById("cgstVal"),
+      sgstVal: document.getElementById("sgstVal"),
+      grandTotalVal: document.getElementById("grandTotalVal"),
+      customerNameInput: document.getElementById("customerNameInput"),
+      customerPhoneInput: document.getElementById("customerPhoneInput"),
+      whatsappBtn: document.getElementById("whatsappBtn"),
+      moveToUdhaarBtn: document.getElementById("moveToUdhaarBtn"),
+      udhaarList: document.getElementById("udhaarList"),
+      emptyUdhaarMsg: document.getElementById("emptyUdhaarMsg"),
+      totalUdhaarVal: document.getElementById("totalUdhaarVal")
+    };
+
+    function saveState() {
+      localStorage.setItem("vv_bill_items", JSON.stringify(billItems));
+      localStorage.setItem("vv_udhaar_entries", JSON.stringify(udhaarEntries));
+    }
+
+    // --- Speech Synthesis (Audio Confirmation) ---
+    function speak(text) {
+      if (voiceMuted || !("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = elements.langSelect.value;
+      utterance.rate = 1.05;
+      window.speechSynthesis.speak(utterance);
+    }
+
+    // --- Voice Command Parser (English & Hindi Support) ---
+    function parseAndExecuteCommand(rawText) {
+      const text = rawText.trim();
+      if (!text) return;
+
+      const lower = text.toLowerCase();
+
+      // Clear command
+      if (lower === "clear" || lower === "clear bill" || lower === "reset") {
+        billItems = [];
+        saveState();
+        renderAll();
+        elements.voiceStatus.textContent = "Bill cleared.";
+        speak("Bill cleared");
+        return;
+      }
+
+      // Check for Udhaar / Credit command: e.g. "Udhaar Ramesh 500" or "Ramesh udhaar 500"
+      const isUdhaar = /(udhaar|udhar|credit|उधार)/i.test(text);
+      const numbers = text.match(/\d+(\.\d+)?/g);
+
+      if (isUdhaar && numbers && numbers.length > 0) {
+        const amount = parseFloat(numbers[numbers.length - 1]);
+        const customer = text
+          .replace(/(udhaar|udhar|credit|उधार|rupees|rs|₹)/gi, "")
+          .replace(/\d+(\.\d+)?/g, "")
+          .trim() || "Walk-in Customer";
+
+        udhaarEntries.unshift({
+          id: Date.now(),
+          customer,
+          amount,
+          date: new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "short" }),
+          paid: false
+        });
+        saveState();
+        renderAll();
+        elements.voiceStatus.textContent = `Added Udhaar: ${customer} — ₹${amount.toFixed(2)}`;
+        speak(`Added ${amount} rupees credit for ${customer}`);
+        return;
+      }
+
+      // Standard Billing Command: e.g., "2 kg Basmati Rice 160" or "Milk 60"
+      if (numbers && numbers.length > 0) {
+        const price = parseFloat(numbers[numbers.length - 1]);
+        const qty = numbers.length >= 2 ? parseFloat(numbers[0]) : 1;
+
+        let itemName = text
+          .replace(/^(add|bill|give)\s+/i, "")
+          .replace(/\d+(\.\d+)?/g, "")
+          .replace(/\b(kg|kilo|gram|g|ltr|liter|litre|packet|packets|pcs|piece|rupees|rs|kilogram)\b/gi, "")
+          .replace(/₹/g, "")
+          .replace(/\s+/g, " ")
+          .trim();
+
+        if (!itemName) itemName = "Grocery Item";
+        itemName = itemName.charAt(0).toUpperCase() + itemName.slice(1);
+
+        billItems.push({ id: Date.now(), name: itemName, qty, amount: price });
+        saveState();
+        renderAll();
+        elements.voiceStatus.textContent = `Added: ${qty} × ${itemName} — ₹${price.toFixed(2)}`;
+        speak(`Added ${itemName}, rupees ${price}`);
+      } else {
+        elements.voiceStatus.textContent = `Heard "${text}" — please include a price (e.g., "2 Rice 120").`;
+        speak("Please include a price amount");
+      }
+    }
+
+    // --- Billing Math & Rendering ---
+    function getTotals() {
+      const subtotal = billItems.reduce((sum, item) => sum + item.amount, 0);
+      const gstRate = parseFloat(elements.gstSelect.value) || 0;
+      const totalGst = (subtotal * gstRate) / 100;
+      return {
+        subtotal,
+        gstRate,
+        cgst: totalGst / 2,
+        sgst: totalGst / 2,
+        grandTotal: subtotal + totalGst
+      };
+    }
+
+    function renderBill() {
+      elements.billTableBody.innerHTML = "";
+      elements.emptyBillMsg.style.display = billItems.length === 0 ? "block" : "none";
+
+      billItems.forEach((item) => {
+        const tr = document.createElement("tr");
+        tr.className = "hover:bg-slate-800/40";
+
+        const tdName = document.createElement("td");
+        tdName.className = "py-3 font-medium text-slate-100";
+        tdName.textContent = item.name;
+
+        const tdQty = document.createElement("td");
+        tdQty.className = "py-3 text-center text-slate-300";
+        tdQty.textContent = item.qty;
+
+        const tdAmt = document.createElement("td");
+        tdAmt.className = "py-3 text-right font-semibold text-white";
+        tdAmt.textContent = `₹${item.amount.toFixed(2)}`;
+
+        const tdAct = document.createElement("td");
+        tdAct.className = "py-3 text-right";
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "text-xs text-rose-400 hover:text-rose-300";
+        delBtn.textContent = "Remove";
+        delBtn.onclick = () => {
+          billItems = billItems.filter((i) => i.id !== item.id);
+          saveState();
+          renderAll();
+        };
+        tdAct.appendChild(delBtn);
+
+        tr.append(tdName, tdQty, tdAmt, tdAct);
+        elements.billTableBody.appendChild(tr);
+      });
+
+      const totals = getTotals();
+      elements.subtotalVal.textContent = `₹${totals.subtotal.toFixed(2)}`;
+      elements.cgstVal.textContent = `₹${totals.cgst.toFixed(2)}`;
+      elements.sgstVal.textContent = `₹${totals.sgst.toFixed(2)}`;
+      elements.grandTotalVal.textContent = `₹${totals.grandTotal.toFixed(2)}`;
+    }
+
+    function renderUdhaar() {
+      elements.udhaarList.innerHTML = "";
+      elements.emptyUdhaarMsg.style.display = udhaarEntries.length === 0 ? "block" : "none";
+
+      let pendingTotal = 0;
+
+      udhaarEntries.forEach((entry) => {
+        if (!entry.paid) pendingTotal += entry.amount;
+
+        const card = document.createElement("div");
+        card.className = `p-3 rounded-xl border flex items-center justify-between gap-2 ${
+          entry.paid
+            ? "bg-slate-950/50 border-slate-800 opacity-60"
+            : "bg-slate-950 border-amber-500/30"
+        }`;
+
+        const info = document.createElement("div");
+        const title = document.createElement("p");
+        title.className = `text-sm font-semibold ${entry.paid ? "line-through text-slate-400" : "text-white"}`;
+        title.textContent = entry.customer;
+
+        const meta = document.createElement("p");
+        meta.className = "text-[11px] text-slate-400";
+        meta.textContent = `${entry.date} • ${entry.paid ? "Settled" : "Pending"}`;
+        info.append(title, meta);
+
+        const right = document.createElement("div");
+        right.className = "flex items-center gap-2";
+
+        const amt = document.createElement("span");
+        amt.className = `text-sm font-bold ${entry.paid ? "text-emerald-400" : "text-amber-400"}`;
+        amt.textContent = `₹${entry.amount.toFixed(2)}`;
+
+        const toggleBtn = document.createElement("button");
+        toggleBtn.type = "button";
+        toggleBtn.className = entry.paid
+          ? "text-[11px] px-2 py-1 rounded bg-slate-800 text-slate-300"
+          : "text-[11px] px-2 py-1 rounded bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30";
+        toggleBtn.textContent = entry.paid ? "Undo" : "Mark Paid";
+        toggleBtn.onclick = () => {
+          entry.paid = !entry.paid;
+          saveState();
+          renderAll();
+        };
+
+        right.append(amt, toggleBtn);
+        card.append(info, right);
+        elements.udhaarList.appendChild(card);
+      });
+
+      elements.totalUdhaarVal.textContent = `₹${pendingTotal.toFixed(2)}`;
+    }
+
+    function renderAll() {
+      renderBill();
+      renderUdhaar();
+    }
+
+    // --- Web Speech Recognition Setup ---
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognition = null;
+
+    if (SpeechRecognition) {
+      recognition = new SpeechRecognition();
+      recognition.continuous = false;
+      recognition.interimResults = false;
+
+      recognition.onstart = () => {
+        isListening = true;
+        elements.micBtn.classList.remove("bg-emerald-500", "hover:bg-emerald-400");
+        elements.micBtn.classList.add("bg-rose-500", "text-white", "mic-listening");
+        elements.micLabel.textContent = "Listening";
+        elements.voiceStatus.textContent = "Listening... speak an item and price now";
+      };
+
+      recognition.onresult = (event) => {
+        const transcript = event.results[0][0].transcript;
+        elements.manualCommand.value = transcript;
+        parseAndExecuteCommand(transcript);
+      };
+
+      recognition.onerror = (event) => {
+        elements.voiceStatus.textContent = `Mic status: ${event.error}. You can also type or tap quick demos.`;
+      };
+
+      recognition.onend = () => {
+        isListening = false;
+        elements.micBtn.classList.remove("bg-rose-500", "text-white", "mic-listening");
+        elements.micBtn.classList.add("bg-emerald-500", "hover:bg-emerald-400");
+        elements.micLabel.textContent = "Speak";
+      };
+    } else {
+      elements.browserSupportBadge.textContent = "Manual Mode (Use Chrome for Voice)";
+    }
+
+    // --- Event Listeners ---
+    elements.micBtn.addEventListener("click", () => {
+      if (!recognition) {
+        elements.voiceStatus.textContent = "Voice recognition requires Chrome/Edge. Use the input box or quick demos below.";
+        return;
+      }
+      if (isListening) {
+        recognition.stop();
+      } else {
+        recognition.lang = elements.langSelect.value;
+        recognition.start();
+      }
+    });
+
+    elements.runCommandBtn.addEventListener("click", () => {
+      parseAndExecuteCommand(elements.manualCommand.value);
+      elements.manualCommand.value = "";
+    });
+
+    elements.manualCommand.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        parseAndExecuteCommand(elements.manualCommand.value);
+        elements.manualCommand.value = "";
+      }
+    });
+
+    document.querySelectorAll(".demo-pill").forEach((btn) => {
+      btn.addEventListener("click", () => parseAndExecuteCommand(btn.dataset.cmd));
+    });
+
+    elements.muteBtn.addEventListener("click", () => {
+      voiceMuted = !voiceMuted;
+      elements.muteBtn.textContent = voiceMuted ? "🔇 Voice: OFF" : "🔊 Voice: ON";
+    });
+
+    elements.gstSelect.addEventListener("change", renderBill);
+
+    elements.clearBillBtn.addEventListener("click", () => {
+      billItems = [];
+      saveState();
+      renderAll();
+    });
+
+    elements.moveToUdhaarBtn.addEventListener("click", () => {
+      const totals = getTotals();
+      if (totals.grandTotal <= 0) {
+        elements.voiceStatus.textContent = "Add at least one item before saving to Udhaar.";
+        return;
+      }
+      const name = elements.customerNameInput.value.trim() || "Walk-in Customer";
+      udhaarEntries.unshift({
+        id: Date.now(),
+        customer: name,
+        amount: totals.grandTotal,
+        date: new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "short" }),
+        paid: false
+      });
+      billItems = [];
+      elements.customerNameInput.value = "";
+      saveState();
+      renderAll();
+      speak(`Saved ${totals.grandTotal.toFixed(0)} rupees to Udhaar for ${name}`);
+    });
+
+    elements.whatsappBtn.addEventListener("click", () => {
+      if (billItems.length === 0) {
+        elements.voiceStatus.textContent = "Add items to the bill first before sharing on WhatsApp.";
+        return;
+      }
+      const totals = getTotals();
+      const customer = elements.customerNameInput.value.trim() || "Valued Customer";
+      const phone = elements.customerPhoneInput.value.replace(/\D/g, "");
+
+      const lines = [
+        `*VyaparVaani Digital GST Receipt*`,
+        `Customer: ${customer}`,
+        `Date: ${new Date().toLocaleDateString("en-IN")}`,
+        `-------------------------`,
+        ...billItems.map((i, idx) => `${idx + 1}. ${i.name} (x${i.qty}) - ₹${i.amount.toFixed(2)}`),
+        `-------------------------`,
+        `Subtotal: ₹${totals.subtotal.toFixed(2)}`,
+        `GST (${totals.gstRate}%): ₹${(totals.cgst + totals.sgst).toFixed(2)}`,
+        `*Grand Total: ₹${totals.grandTotal.toFixed(2)}*`,
+        `Thank you for shopping with us!`
+      ].join("\n");
+
+      const url = phone
+        ? `https://wa.me/${phone}?text=${encodeURIComponent(lines)}`
+        : `https://wa.me/?text=${encodeURIComponent(lines)}`;
+      window.open(url, "_blank");
+    });
+
+    renderAll();
+  </script>
+</body>
+</html>
